@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>UZDRIVE: Streets of Uzbekistan</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #08080a;
+      font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff;
+    }
+    #game-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    /* PREMIUM DARK GRAPHITE UI */
+    .ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* TOP BAR HUD */
+    .hud-top {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 12;
+    }
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(13, 14, 18, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 4px solid #e50914;
+      padding: 8px 16px;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .brand-badge h1 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .brand-badge span {
+      font-size: 11px;
+      color: #8e939d;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .top-controls {
+      display: flex;
+      gap: 10px;
+    }
+    .btn-icon {
+      background: rgba(13, 14, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(10px);
+    }
+    .btn-icon:hover {
+      background: #1c1f26;
+      border-color: #e50914;
+      color: #fff;
+    }
+    .btn-icon.active {
+      border-color: #e50914;
+      background: rgba(229, 9, 20, 0.2);
+      color: #fff;
+    }
+
+    /* TASHKENT SPEEDOMETER & TELEMETRY */
+    .hud-bottom-right {
+      position: absolute;
+      bottom: 24px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 12;
+    }
+    .speedo-card {
+      background: radial-gradient(circle at center, rgba(20, 22, 28, 0.92) 0%, rgba(10, 11, 14, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 36px rgba(0,0,0,0.7);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 16px 20px;
+      width: 170px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .speedo-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #e50914, #ff4d4d);
+    }
+    .speed-val {
+      font-size: 48px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 0 16px rgba(229, 9, 20, 0.4);
+    }
+    .speed-unit {
+      font-size: 11px;
+      color: #8c929e;
+      letter-spacing: 2.5px;
+      font-weight: 700;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      color: #9aa0aa;
+      font-weight: 600;
+    }
+    .gear-display {
+      color: #e50914;
+      font-weight: 800;
+    }
+
+    /* LIGHTS & INDICATOR STATUS */
+    .vehicle-status {
+      display: flex;
+      gap: 6px;
+      background: rgba(13, 14, 18, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 10px;
+      backdrop-filter: blur(10px);
+    }
+    .lamp-chip {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.04);
+      color: #555c68;
+      transition: all 0.2s;
+    }
+    .lamp-chip.active-head {
+      background: rgba(255, 255, 200, 0.2);
+      color: #fffae0;
+      border: 1px solid rgba(255, 250, 200, 0.4);
+      box-shadow: 0 0 10px rgba(255, 250, 200, 0.3);
+    }
+    .lamp-chip.active-turn {
+      background: rgba(255, 170, 0, 0.25);
+      color: #ffaa00;
+      border: 1px solid #ffaa00;
+      box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+    }
+    .lamp-chip.active-brake {
+      background: rgba(229, 9, 20, 0.3);
+      color: #ff4d4d;
+      border: 1px solid #e50914;
+      box-shadow: 0 0 10px rgba(229, 9, 20, 0.5);
+    }
+
+    /* CONTROLS GUIDE */
+    .controls-hint {
+      position: absolute;
+      bottom: 24px;
+      left: 28px;
+      background: rgba(13, 14, 18, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #9aa0aa;
+      backdrop-filter: blur(10px);
+      line-height: 1.6;
+    }
+    .key-badge {
+      display: inline-block;
+      background: #1e222a;
+      color: #fff;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.15);
+      margin: 0 2px;
+      font-size: 10px;
+    }
+
+    /* MODAL OVERLAYS: MAIN MENU & CAR SELECTOR */
+    .modal-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at center, rgba(10, 11, 15, 0.88) 0%, rgba(5, 5, 7, 0.98) 100%);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-box {
+      width: 90%;
+      max-width: 920px;
+      background: #0f1116;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+      border-radius: 16px;
+      padding: 36px 40px;
+      position: relative;
+    }
+    .menu-header {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .menu-header h2 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #fff;
+      text-transform: uppercase;
+    }
+    .menu-header h2 span {
+      color: #e50914;
+    }
+    .menu-header p {
+      color: #7b8190;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    /* CAR SELECT CARDS */
+    .car-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+    .car-card {
+      background: #14171e;
+      border: 2px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .car-card:hover {
+      border-color: rgba(229, 9, 20, 0.6);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 28px rgba(229, 9, 20, 0.15);
+    }
+    .car-card.selected {
+      border-color: #e50914;
+      background: #181b24;
+      box-shadow: 0 0 25px rgba(229, 9, 20, 0.35);
+    }
+    .car-img-wrap {
+      width: 100%;
+      height: 160px;
+      background: #090a0d;
+      overflow: hidden;
+      position: relative;
+    }
+    .car-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transition: transform 0.4s ease;
+    }
+    .car-card:hover .car-img-wrap img {
+      transform: scale(1.05);
+    }
+    .plate-flag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #fff;
+      color: #000;
+      font-weight: 800;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border-left: 4px solid #0099b8;
+      letter-spacing: 0.5px;
+    }
+    .car-info {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .car-info h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .car-spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .spec-item {
+      font-size: 11px;
+      color: #8c929e;
+      background: rgba(255,255,255,0.03);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .spec-item b {
+      color: #fff;
+    }
+
+    /* ACTION BUTTONS */
+    .menu-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 14px;
+    }
+    .btn-main {
+      padding: 14px 34px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+    .btn-red {
+      background: #e50914;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(229, 9, 20, 0.4);
+    }
+    .btn-red:hover {
+      background: #ff1f2d;
+      box-shadow: 0 8px 24px rgba(229, 9, 20, 0.6);
+      transform: translateY(-2px);
+    }
+    .btn-ghost {
+      background: #1d212b;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .btn-ghost:hover {
+      background: #252b38;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* TOUCH CONTROLS (Only visible on coarse touch devices) */
+    .touch-controls {
+      display: none;
+      position: absolute;
+      bottom: 20px;
+      left: 0;
+      width: 100%;
+      height: 180px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    @media (pointer: coarse) {
+      .touch-controls {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 24px;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+    .touch-steer, .touch-pedals {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: rgba(20, 23, 30, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.6);
+    }
+    .touch-btn:active {
+      background: #e50914;
+      border-color: #ff5252;
+      transform: scale(0.92);
+    }
+    .touch-btn.brake-btn {
+      border-color: rgba(229, 9, 20, 0.5);
+    }
+  </style>
+  <script src="https://mindblown.ai/lib/three-0.185.1-es2020/three.min.js"></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindblown">
+<meta property="og:title" content="UZDRIVE: Streets of Uzbekistan">
+<meta property="og:description" content="Play UZDRIVE: Streets of Uzbekistan on mindblown.">
+<meta property="og:url" content="https://uzdrive-streets-of-uzbekistan.mindblown.ai/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="UZDRIVE: Streets of Uzbekistan">
+<meta name="twitter:description" content="Play UZDRIVE: Streets of Uzbekistan on mindblown.">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAA/1BMVEXlnRX1pwPlXAH52V/27d3sKhrzlAH52iKlZghYJhH3bgAwEg/u2hz64J3xmAPz9ef57KemEwPisl7ZcQD52Bb/AABnYF1lSx3ZbgD05LOqVQC6UAGqqlW9oWL/f3/cuZHJvsr4xwv39GD37dR/fwB///+AXEW6vdC/w7//qlX/qqr15b357s4AAAD7xwb4qAXoeAL8uATrhQLzmQLTZwH81gb86bPFWgH+5An99tH//QDbcwH72I4SAAD5y26/fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqOUkZAAAAQHRSTlPyFPD/8v5i8v3/C/8g8KMcEv7/XqUB//6pagNJA/8C//9nEmcCAv///wMDhLkA/v36/v38/P77/f79A/v8//8EtAR+KwAAAm9JREFUeNpdk4lW2zAQRUeyIy9x7OwJUAqU7q12yTvm//+qI0MOlDnezryr55E0An6JHu8q7rq44u8DLh9r/hiv6i6Ou/pv/PhtXX0A1vyq62okui48rjDxH/CbV6swHrW4jrvVquJf3gPz+LF+CWTGrvvz6jEDn/l6VdfTWI8Bwjuqa/T4fAGqvhqncYQogu00TRBNMI5TjelX4BNfRwBgBmuMEFZJZRKAcY3CC0B6AtIMiwWlVEq6wI/BSCD9rxnoe0442VtF6UJJra1CUMkSk7z/ygEXsAjFFIzRjfRR5O2GMjbncKY98GLf7gveP+whTUUAREqhfOhfBSiSVgpWgG9tKhKdhCuViYCCCdkmBaDu7G4vvE9PGfgo8ZCd0taLklmHBFAD2uRS+FOWok3StgLS5ckLmVsNhsKN08KCFiKVIvEthkf/VAhdWqHdDfCz0Vpq4cU2vr9Dwt/dx1uBgNVanTkcdkZaBFA/Hn9s23Y6Hn8GQlsrze4AnChrLAJj/LRc3rbtLb7iSeCKGTsQDjnfGRMsovh7lkXeR9nyGEf4W2PMjudw6AlVBpdYRKst6khsV5HQ0qqBkh5/ESxU2AQsLM0wUi+CPjiFBmE3CS/RAgkPT3Pg9IKBKlEKQH5gagiISLE+DBASd98pdshnALdbORcKhWyDkVmcIWYUCWclNMwzL6kbkJAbbJbFRlprhsaVKLwAeU9U0yChQzdh1xjjmkaRPr90dc4ZbdDDSDXrCnXKeP52Lp45Qw8XKg3lh/EsTOHtZAUC065xeAWUzQW8O5vXnJQozuEcduz1x9ONAwg7K1yRMyP8Mp7zf3Sbk+9myTBeAAAAAElFTkSuQmCC">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD IN-GAME LAYER -->
+  <div class="ui-layer">
+    <div class="hud-top">
+      <div class="brand-badge">
+        <h1>UZDRIVE</h1>
+        <span>TASHKENT OPEN WORLD</span>
+      </div>
+      <div class="top-controls interactive">
+        <button id="btn-tod" class="btn-icon" title="Toggle Day / Night">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <span id="tod-label">NIGHT</span>
+        </button>
+        <button id="btn-lights" class="btn-icon" title="Toggle Headlights (L)">
+          <span id="lights-label">HEADLIGHTS: ON</span>
+        </button>
+        <button id="btn-menu-open" class="btn-icon" title="Change Vehicle / Menu">
+          <span>VEHICLES</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      <div><span class="key-badge">W</span> / <span class="key-badge">S</span> Throttle & Brake / Reverse</div>
+      <div><span class="key-badge">A</span> / <span class="key-badge">D</span> Smooth Steering</div>
+      <div><span class="key-badge">SPACE</span> Handbrake &bull; <span class="key-badge">L</span> Lights &bull; <span class="key-badge">Q</span> / <span class="key-badge">E</span> Indicators &bull; <span class="key-badge">C</span> Camera</div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div class="vehicle-status">
+        <div id="status-head" class="lamp-chip active-head">HEADLIGHTS</div>
+        <div id="status-left" class="lamp-chip">&larr; LEFT</div>
+        <div id="status-right" class="lamp-chip">RIGHT &rarr;</div>
+        <div id="status-brake" class="lamp-chip">BRAKE</div>
+      </div>
+      <div class="speedo-card">
+        <div id="hud-speed" class="speed-val">0</div>
+        <div class="speed-unit">KM / H</div>
+        <div class="telemetry-row">
+          <span>GEAR</span>
+          <span id="hud-gear" class="gear-display">D</span>
+        </div>
+        <div class="telemetry-row">
+          <span>CAR</span>
+          <span id="hud-model" style="color:#fff;">MALIBU 2 XL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOUCH INTERFACE -->
+    <div class="touch-controls">
+      <div class="touch-steer">
+        <div class="touch-btn" id="t-left">&larr;</div>
+        <div class="touch-btn" id="t-right">&rarr;</div>
+      </div>
+      <div class="touch-pedals">
+        <div class="touch-btn brake-btn" id="t-down">&#9660;</div>
+        <div class="touch-btn" id="t-up">&#9650;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENU / CAR SELECTION MODAL -->
+  <div id="menu-modal" class="modal-overlay interactive">
+    <div class="menu-box">
+      <div class="menu-header">
+        <div>
+          <h2>UZDRIVE <span>CORE</span></h2>
+          <p>Tashkent City Center &bull; Amir Timur Ave &bull; Modern Glass Blvd</p>
+        </div>
+        <div style="font-size:12px; color:#8e939d; text-align:right;">
+          Uzbekistan Open World Engine<br><span style="color:#e50914; font-weight:700;">BUILD v1.0.4</span>
+        </div>
+      </div>
+
+      <div class="car-cards">
+        <!-- Malibu 2 XL -->
+        <div class="car-card selected" id="card-malibu" data-car="malibu">
+          <div class="car-img-wrap">
+            <img src="att-004.png" alt="Chevrolet Malibu 2 XL Tashkent">
+            <div class="plate-flag">01 | UZB</div>
+          </div>
+          <div class="car-info">
+            <h3>Chevrolet Malibu 2 XL</h3>
+            <p style="font-size:12px; color:#8c929e;">Flagship Black Edition sedan with multi-spoke alloy wheels, gloss obsidian body, and dual rear diffuser.</p>
+            <div class="car-spec-grid">
+              <div class="spec-item">POWER: <b>250 HP 2.0T</b></div>
+              <div class="spec-item">SPEED: <b>245 KM/H</b></div>
+              <div class="spec-item">DRIVE: <b>FWD SPORT</b></div>
+              <div class="spec-item">STYLE: <b>TASHKENT LUX</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gentra / Lacetti -->
+        <div class="car-card" id="card-gentra" data-car="gentra">
+          <div class="car-img-wrap">
+            <img src="att-002.png" alt="Chevrolet Gentra Tashkent Edition">
+            <div class="plate-flag">01 | UZB</div>
+          </div>
+          <div class="car-info">
+            <h3>Chevrolet Gentra</h3>
+            <p style="font-size:12px; color:#8c929e;">The undisputed legend of Uzbekistan streets. Nimble, responsive, outfitted with black snowflake multi-spoke rims.</p>
+            <div class="car-spec-grid">
+              <div class="spec-item">POWER: <b>107 HP 1.5L</b></div>
+              <div class="spec-item">SPEED: <b>190 KM/H</b></div>
+              <div class="spec-item">DRIVE: <b>FWD STREET</b></div>
+              <div class="spec-item">STYLE: <b>CITY ICON</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btn-play" class="btn-main btn-red">DRIVE NOW</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       UZDRIVE: OPEN-WORLD TASHKENT SIMULATOR (THREE.JS R185)
+       ========================================================================= */
+
+    // SHARED GROUND FUNCTION
+    function getTerrainHeight(x, z) {
+      return 0.0; // Flat modern Tashkent boulevard grid
+    }
+
+    // VEHICLE PRESETS
+    const CAR_DATA = {
+      malibu: {
+        id: 'malibu',
+        name: 'Chevrolet Malibu 2 XL',
+        length: 4.93,
+        width: 1.86,
+        height: 1.45,
+        wheelbase: 2.83,
+        trackWidth: 1.60,
+        wheelRadius: 0.35,
+        wheelWidth: 0.24,
+        maxSpeed: 235,
+        accel: 28.0,
+        brakeForce: 42.0,
+        handbrakeForce: 60.0,
+        drag: 0.00078,
+        steerSpeed: 3.2,
+        maxSteerAngle: 0.58,
+        steerReturn: 4.8,
+        bodyColor: 0x09090b, // deep gloss graphite-black
+        roughness: 0.12,
+        metalness: 0.95
+      },
+      gentra: {
+        id: 'gentra',
+        name: 'Chevrolet Gentra',
+        length: 4.51,
+        width: 1.72,
+        height: 1.44,
+        wheelbase: 2.60,
+        trackWidth: 1.48,
+        wheelRadius: 0.32,
+        wheelWidth: 0.20,
+        maxSpeed: 195,
+        accel: 22.0,
+        brakeForce: 36.0,
+        handbrakeForce: 52.0,
+        drag: 0.00085,
+        steerSpeed: 3.6,
+        maxSteerAngle: 0.65,
+        steerReturn: 5.2,
+        bodyColor: 0x0a0a0c, // deep jet black
+        roughness: 0.18,
+        metalness: 0.9
+      }
+    };
+
+    let currentCarKey = 'malibu';
+
+    // RENDERER & SCENE SETUP
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06070a);
+    scene.fog = new THREE.FogExp2(0x07090f, 0.0035);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 800);
+
+    // LIGHTING & DAY/NIGHT CYCLE
+    let isNight = true;
+    const hemiLight = new THREE.HemisphereLight(0x384a60, 0x111318, 0.6);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e6, 0.4);
+    sunLight.position.set(60, 120, -50);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 400;
+    const d = 120;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    function applyDayNight(night) {
+      isNight = night;
+      const todLabel = document.getElementById('tod-label');
+      if (isNight) {
+        todLabel.textContent = 'NIGHT';
+        scene.background.set(0x040508);
+        scene.fog.color.set(0x05070a);
+        hemiLight.intensity = 0.35;
+        hemiLight.color.set(0x283850);
+        hemiLight.groundColor.set(0x08090d);
+        sunLight.intensity = 0.15;
+        sunLight.color.set(0x405575);
+      } else {
+        todLabel.textContent = 'DAY';
+        scene.background.set(0x8eb5d6);
+        scene.fog.color.set(0x9bc2e0);
+        hemiLight.intensity = 0.85;
+        hemiLight.color.set(0xffffff);
+        hemiLight.groundColor.set(0x444444);
+        sunLight.intensity = 1.8;
+        sunLight.color.set(0xfff7e8);
+      }
+    }
+    applyDayNight(true);
+
+    /* =========================================================================
+       PROCEDURAL CITY: MODERN TASHKENT BOULEVARDS & DISTRICTS
+       ========================================================================= */
+    const cityGroup = new THREE.Group();
+    scene.add(cityGroup);
+
+    // Asphalt Material
+    const asphaltMat = new THREE.MeshStandardMaterial({
+      color: 0x181a1f,
+      roughness: 0.85,
+      metalness: 0.1
+    });
+
+    // Sidewalk Material
+    const sidewalkMat = new THREE.MeshStandardMaterial({
+      color: 0x30343f,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+
+    // Grass / Green belt
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: 0x1d3820,
+      roughness: 0.95
+    });
+
+    // Road Markings (Solid White, Dashed White, Uzbek Yellow curbs)
+    const lineWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const lineYellowMat = new THREE.MeshBasicMaterial({ color: 0xf5b300 });
+
+    // Glass & Modern Facades for Tashkent City buildings
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x112233,
+      roughness: 0.1,
+      metalness: 0.9,
+      transmission: 0.4,
+      transparent: true,
+      opacity: 0.85,
+      reflectivity: 0.9
+    });
+    const stoneFacadeMat = new THREE.MeshStandardMaterial({
+      color: 0x3a3d45,
+      roughness: 0.7,
+      metalness: 0.2
+    });
+    const lightedWindowMat = new THREE.MeshBasicMaterial({
+      color: 0xffdf99
+    });
+
+    const streetLights = [];
+
+    // BUILD LARGE GRID WITH BOULEVARDS & CROSSROADS
+    const CITY_SIZE = 1200;
+    const BLOCK_SIZE = 140;
+    const ROAD_WIDTH = 26; // Wide Tashkent 6-lane boulevard
+
+    // Base ground plane
+    const groundGeo = new THREE.PlaneGeometry(CITY_SIZE * 2, CITY_SIZE * 2);
+    const groundMesh = new THREE.Mesh(groundGeo, asphaltMat);
+    groundMesh.rotation.x = -Math.PI / 2;
+    groundMesh.receiveShadow = true;
+    cityGroup.add(groundMesh);
+
+    // Generate Blocks, Sidewalks, Buildings, Streetlights and Road Signs
+    const halfCity = CITY_SIZE / 2;
+    for (let x = -halfCity; x <= halfCity; x += BLOCK_SIZE) {
+      for (let z = -halfCity; z <= halfCity; z += BLOCK_SIZE) {
+        const isBoulevardCenter = (Math.abs(x) < 30 || Math.abs(z) < 30);
+        const blockW = BLOCK_SIZE - ROAD_WIDTH;
+        const blockD = BLOCK_SIZE - ROAD_WIDTH;
+
+        // Sidewalk plinth
+        const swGeo = new THREE.BoxGeometry(blockW, 0.25, blockD);
+        const swMesh = new THREE.Mesh(swGeo, sidewalkMat);
+        swMesh.position.set(x, 0.125, z);
+        swMesh.receiveShadow = true;
+        cityGroup.add(swMesh);
+
+        // Greenery strip inside block
+        const gGeo = new THREE.BoxGeometry(blockW - 4, 0.05, blockD - 4);
+        const gMesh = new THREE.Mesh(gGeo, grassMat);
+        gMesh.position.set(x, 0.28, z);
+        cityGroup.add(gMesh);
+
+        // Buildings: Tashkent high-rise & classical arch hotels / commercial centers
+        const numBuildings = Math.floor(Math.random() * 2) + 1;
+        for (let b = 0; b < numBuildings; b++) {
+          const bHeight = 24 + Math.random() * 65 + (isBoulevardCenter ? 35 : 0);
+          const bw = (blockW - 12) / numBuildings;
+          const bd = blockD - 16;
+          const bx = x - (blockW / 2) + (bw / 2) + 6 + b * bw;
+          const bz = z;
+
+          // Building core
+          const isGlassSkyscraper = Math.random() > 0.45;
+          const bMat = isGlassSkyscraper ? glassMat : stoneFacadeMat;
+          const bGeo = new THREE.BoxGeometry(bw - 2, bHeight, bd);
+          const bMesh = new THREE.Mesh(bGeo, bMat);
+          bMesh.position.set(bx, bHeight / 2 + 0.25, bz);
+          bMesh.castShadow = true;
+          bMesh.receiveShadow = true;
+          cityGroup.add(bMesh);
+
+          // Roof decorative LED strip (modern Tashkent style)
+          const crownGeo = new THREE.BoxGeometry(bw - 1.5, 0.6, bd + 0.5);
+          const crownMat = new THREE.MeshBasicMaterial({ color: isGlassSkyscraper ? 0x00e1ff : 0xe50914 });
+          const crown = new THREE.Mesh(crownGeo, crownMat);
+          crown.position.set(bx, bHeight + 0.5, bz);
+          cityGroup.add(crown);
+        }
+
+        // Add streetlights on sidewalk edges
+        const lightOffsets = [
+          [-blockW / 2 - 1.5, -blockD / 3],
+          [blockW / 2 + 1.5, -blockD / 3],
+          [-blockW / 2 - 1.5, blockD / 3],
+          [blockW / 2 + 1.5, blockD / 3]
+        ];
+
+        lightOffsets.forEach(([ox, oz]) => {
+          const poleGroup = new THREE.Group();
+          poleGroup.position.set(x + ox, 0, z + oz);
+
+          const poleGeo = new THREE.CylinderGeometry(0.12, 0.16, 7.5, 8);
+          const poleMat = new THREE.MeshStandardMaterial({ color: 0x22262d, metalness: 0.8, roughness: 0.4 });
+          const poleMesh = new THREE.Mesh(poleGeo, poleMat);
+          poleMesh.position.y = 3.75;
+          poleMesh.castShadow = true;
+          poleGroup.add(poleMesh);
+
+          // Arm
+          const armGeo = new THREE.BoxGeometry(1.6, 0.12, 0.12);
+          const armMesh = new THREE.Mesh(armGeo, poleMat);
+          armMesh.position.set(ox > 0 ? -0.8 : 0.8, 7.4, 0);
+          poleGroup.add(armMesh);
+
+          // Luminaire
+          const lampGeo = new THREE.BoxGeometry(0.5, 0.15, 0.3);
+          const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff0cc });
+          const lampMesh = new THREE.Mesh(lampGeo, lampMat);
+          lampMesh.position.set(ox > 0 ? -1.5 : 1.5, 7.3, 0);
+          poleGroup.add(lampMesh);
+
+          // Point light
+          const pLight = new THREE.PointLight(0xffecd1, 1.4, 28, 1.8);
+          pLight.position.set(ox > 0 ? -1.5 : 1.5, 6.9, 0);
+          poleGroup.add(pLight);
+          streetLights.push(pLight);
+
+          cityGroup.add(poleGroup);
+        });
+
+        // Add Traffic Lights & Tashkent Directional signs at major intersections
+        if (Math.abs(x % (BLOCK_SIZE * 2)) < 1 && Math.abs(z % (BLOCK_SIZE * 2)) < 1) {
+          const tlGroup = new THREE.Group();
+          tlGroup.position.set(x + blockW / 2 + 3, 0, z + blockD / 2 + 3);
+
+          const tlPoleGeo = new THREE.CylinderGeometry(0.15, 0.15, 8.5, 8);
+          const tlPole = new THREE.Mesh(tlPoleGeo, stoneFacadeMat);
+          tlPole.position.y = 4.25;
+          tlGroup.add(tlPole);
+
+          // Housing
+          const houseGeo = new THREE.BoxGeometry(0.5, 1.5, 0.5);
+          const houseMat = new THREE.MeshStandardMaterial({ color: 0x111316 });
+          const house = new THREE.Mesh(houseGeo, houseMat);
+          house.position.y = 6.5;
+          tlGroup.add(house);
+
+          // Red, Yellow, Green bulbs
+          const redBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff1111 }));
+          redBulb.position.set(0, 7.0, 0.26);
+          const grnBulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00ff66 }));
+          grnBulb.position.set(0, 6.1, 0.26);
+          tlGroup.add(redBulb, grnBulb);
+
+          // Road sign: "TOSHKENT - AMIR TEMUR SHOH KO'CHASI"
+          const signCanvas = document.createElement('canvas');
+          signCanvas.width = 256;
+          signCanvas.height = 128;
+          const sctx = signCanvas.getContext('2d');
+          sctx.fillStyle = '#004c99';
+          sctx.fillRect(0, 0, 256, 128);
+          sctx.strokeStyle = '#ffffff';
+          sctx.lineWidth = 6;
+          sctx.strokeRect(4, 4, 248, 120);
+          sctx.fillStyle = '#ffffff';
+          sctx.font = 'bold 24px sans-serif';
+          sctx.textAlign = 'center';
+          sctx.fillText('AMIR TEMUR', 128, 48);
+          sctx.font = 'bold 18px sans-serif';
+          sctx.fillText("SHOH KO'CHASI", 128, 80);
+          sctx.font = '14px sans-serif';
+          sctx.fillText('01 UZB', 128, 108);
+
+          const signTex = new THREE.CanvasTexture(signCanvas);
+          const signGeo = new THREE.PlaneGeometry(2.0, 1.0);
+          const signMat = new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide });
+          const signMesh = new THREE.Mesh(signGeo, signMat);
+          signMesh.position.set(0, 4.8, 0);
+          tlGroup.add(signMesh);
+
+          cityGroup.add(tlGroup);
+        }
+      }
+    }
+
+    // DRAW ROAD MARKINGS (Dashed & Continuous Centerlines on Boulevards)
+    for (let pos = -halfCity; pos <= halfCity; pos += BLOCK_SIZE) {
+      // Markings along Z roads (pos = road center X)
+      const roadCenterX = pos + BLOCK_SIZE / 2;
+      if (roadCenterX < halfCity) {
+        // Double center yellow/white line
+        for (let rz = -halfCity; rz < halfCity; rz += 8) {
+          const dashGeo = new THREE.PlaneGeometry(0.2, 4.5);
+          const dashMesh = new THREE.Mesh(dashGeo, lineWhiteMat);
+          dashMesh.rotation.x = -Math.PI / 2;
+          dashMesh.position.set(roadCenterX - 3.8, 0.02, rz + 2.25);
+          cityGroup.add(dashMesh);
+
+          const dashMesh2 = new THREE.Mesh(dashGeo, lineWhiteMat);
+          dashMesh2.rotation.x = -Math.PI / 2;
+          dashMesh2.position.set(roadCenterX + 3.8, 0.02, rz + 2.25);
+          cityGroup.add(dashMesh2);
+
+          // Center solid double
+          const centerGeo = new THREE.PlaneGeometry(0.18, 7.8);
+          const centerMesh = new THREE.Mesh(centerGeo, lineYellowMat);
+          centerMesh.rotation.x = -Math.PI / 2;
+          centerMesh.position.set(roadCenterX, 0.02, rz + 4.0);
+          cityGroup.add(centerMesh);
+        }
+      }
+
+      // Markings along X roads (pos = road center Z)
+      const roadCenterZ = pos + BLOCK_SIZE / 2;
+      if (roadCenterZ < halfCity) {
+        for (let rx = -halfCity; rx < halfCity; rx += 8) {
+          const dashGeo = new THREE.PlaneGeometry(4.5, 0.2);
+          const dashMesh = new THREE.Mesh(dashGeo, lineWhiteMat);
+          dashMesh.rotation.x = -Math.PI / 2;
+          dashMesh.position.set(rx + 2.25, 0.02, roadCenterZ - 3.8);
+          cityGroup.add(dashMesh);
+
+          const dashMesh2 = new THREE.Mesh(dashGeo, lineWhiteMat);
+          dashMesh2.rotation.x = -Math.PI / 2;
+          dashMesh2.position.set(rx + 2.25, 0.02, roadCenterZ + 3.8);
+          cityGroup.add(dashMesh2);
+
+          const centerGeo = new THREE.PlaneGeometry(7.8, 0.18);
+          const centerMesh = new THREE.Mesh(centerGeo, lineYellowMat);
+          centerMesh.rotation.x = -Math.PI / 2;
+          centerMesh.position.set(rx + 4.0, 0.02, roadCenterZ);
+          cityGroup.add(centerMesh);
+        }
+      }
+    }
+
+    /* =========================================================================
+       VEHICLE BUILDER: DETAILED MALIBU 2 XL & GENTRA (LACETTI)
+       With real wheels, multi-spokes, headlights, taillights, indicators
+       ========================================================================= */
+    const carRoot = new THREE.Group();
+    scene.add(carRoot);
+
+    let vehicleObj = null;
+    let wheels = []; // [FL, FR, RL, RR]
+    let frontWheelPivots = []; // [FL, FR]
+    let headLights = [];
+    let tailLights = [];
+    let brakeMeshArr = [];
+    let leftTurnLights = [];
+    let rightTurnLights = [];
+
+    // License plate generator texture (Tashkent 01 format)
+    function createUzbekPlateTexture(plateNumber = '01 | 777 AAA') {
+      const pCanvas = document.createElement('canvas');
+      pCanvas.width = 256;
+      pCanvas.height = 64;
+      const ctx = pCanvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.strokeStyle = '#111111';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, 252, 60);
+
+      // Blue side badge UZ
+      ctx.fillStyle = '#0099b8';
+      ctx.fillRect(2, 2, 36, 60);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('UZ', 6, 38);
+
+      // Plate text
+      ctx.fillStyle = '#0a0a0d';
+      ctx.font = '900 32px "Courier New", monospace, sans-serif';
+      ctx.letterSpacing = '2px';
+      ctx.fillText(plateNumber, 44, 44);
+
+      return new THREE.CanvasTexture(pCanvas);
+    }
+    const uzPlateTex = createUzbekPlateTexture('01 777 AAA');
+
+    function buildVehicle(type) {
+      if (vehicleObj) {
+        carRoot.remove(vehicleObj);
+        wheels = [];
+        frontWheelPivots = [];
+        headLights = [];
+        tailLights = [];
+        brakeMeshArr = [];
+        leftTurnLights = [];
+        rightTurnLights = [];
+      }
+
+      const cfg = CAR_DATA[type];
+      vehicleObj = new THREE.Group();
+
+      // MATERIALS
+      const carPaintMat = new THREE.MeshStandardMaterial({
+        color: cfg.bodyColor,
+        roughness: cfg.roughness,
+        metalness: cfg.metalness
+      });
+      const darkTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x111215,
+        roughness: 0.5,
+        metalness: 0.6
+      });
+      const chromeMat = new THREE.MeshStandardMaterial({
+        color: 0xdddddd,
+        roughness: 0.2,
+        metalness: 0.95
+      });
+      const windowGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x05070a,
+        roughness: 0.05,
+        metalness: 0.95,
+        transmission: 0.3,
+        transparent: true,
+        opacity: 0.9
+      });
+      const tireMat = new THREE.MeshStandardMaterial({
+        color: 0x151618,
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      const rimMat = new THREE.MeshStandardMaterial({
+        color: 0x22242b,
+        roughness: 0.25,
+        metalness: 0.95
+      });
+
+      // LIGHT MATERIALS
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xff1515 });
+      const turnMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+
+      // BODY CHASSIS / SILHOUETTE
+      const L = cfg.length;
+      const W = cfg.width;
+      const H = cfg.height;
+
+      // Lower body / rocker panels
+      const lowerGeo = new THREE.BoxGeometry(W, 0.45, L);
+      const lowerMesh = new THREE.Mesh(lowerGeo, carPaintMat);
+      lowerMesh.position.y = cfg.wheelRadius + 0.22;
+      lowerMesh.castShadow = true;
+      lowerMesh.receiveShadow = true;
+      vehicleObj.add(lowerMesh);
+
+      // Front Hood & Nose
+      const hoodLength = L * 0.32;
+      const hoodGeo = new THREE.BoxGeometry(W * 0.94, 0.35, hoodLength);
+      const hoodMesh = new THREE.Mesh(hoodGeo, carPaintMat);
+      hoodMesh.position.set(0, cfg.wheelRadius + 0.45, L * 0.33);
+      hoodMesh.rotation.x = -0.05;
+      hoodMesh.castShadow = true;
+      vehicleObj.add(hoodMesh);
+
+      // Cabin / Greenhouse (roof, pillars, tinted windows)
+      const cabinLength = L * 0.44;
+      const cabinGeo = new THREE.BoxGeometry(W * 0.88, H * 0.52, cabinLength);
+      const cabinMesh = new THREE.Mesh(cabinGeo, windowGlassMat);
+      cabinMesh.position.set(0, cfg.wheelRadius + 0.68, -L * 0.05);
+      cabinMesh.castShadow = true;
+      vehicleObj.add(cabinMesh);
+
+      // Roof panel
+      const roofGeo = new THREE.BoxGeometry(W * 0.84, 0.08, cabinLength * 0.85);
+      const roofMesh = new THREE.Mesh(roofGeo, carPaintMat);
+      roofMesh.position.set(0, cfg.wheelRadius + 0.68 + H * 0.26, -L * 0.05);
+      vehicleObj.add(roofMesh);
+
+      // Trunk lid & Fastback taper
+      const trunkLength = L * 0.24;
+      const trunkGeo = new THREE.BoxGeometry(W * 0.92, 0.36, trunkLength);
+      const trunkMesh = new THREE.Mesh(trunkGeo, carPaintMat);
+      trunkMesh.position.set(0, cfg.wheelRadius + 0.48, -L * 0.37);
+      trunkMesh.castShadow = true;
+      vehicleObj.add(trunkMesh);
+
+      // Distinct styling cues: Malibu ducktail spoiler / Gentra classic trunk
+      if (type === 'malibu') {
+        const ducktailGeo = new THREE.BoxGeometry(W * 0.86, 0.08, 0.2);
+        const ducktail = new THREE.Mesh(ducktailGeo, carPaintMat);
+        ducktail.position.set(0, cfg.wheelRadius + 0.68, -L * 0.48);
+        ducktail.rotation.x = 0.2;
+        vehicleObj.add(ducktail);
+
+        // Rear aggressive diffuser & dual exhausts (Ref: att-001)
+        const diffuserGeo = new THREE.BoxGeometry(W * 0.88, 0.16, 0.3);
+        const diffuser = new THREE.Mesh(diffuserGeo, darkTrimMat);
+        diffuser.position.set(0, cfg.wheelRadius + 0.08, -L * 0.49);
+        vehicleObj.add(diffuser);
+
+        // Chrome dual exhaust tips
+        [-W * 0.34, W * 0.34].forEach(exX => {
+          const tipGeo = new THREE.BoxGeometry(0.2, 0.08, 0.15);
+          const tip = new THREE.Mesh(tipGeo, chromeMat);
+          tip.position.set(exX, cfg.wheelRadius + 0.08, -L * 0.505);
+          vehicleObj.add(tip);
+        });
+      } else {
+        // Gentra chrome front grill accent (Ref: att-002)
+        const grillGeo = new THREE.BoxGeometry(W * 0.55, 0.18, 0.08);
+        const grill = new THREE.Mesh(grillGeo, chromeMat);
+        grill.position.set(0, cfg.wheelRadius + 0.35, L * 0.50);
+        vehicleObj.add(grill);
+      }
+
+      // SIDE MIRRORS
+      [-1, 1].forEach(side => {
+        const mirrorGeo = new THREE.BoxGeometry(0.24, 0.14, 0.16);
+        const mirrorMesh = new THREE.Mesh(mirrorGeo, carPaintMat);
+        mirrorMesh.position.set(side * (W * 0.48 + 0.1), cfg.wheelRadius + 0.65, L * 0.12);
+        vehicleObj.add(mirrorMesh);
+      });
+
+      // UZBEK LICENSE PLATES (FRONT & REAR)
+      const plateGeo = new THREE.PlaneGeometry(0.52, 0.14);
+      const plateMat = new THREE.MeshBasicMaterial({ map: uzPlateTex, side: THREE.DoubleSide });
+
+      // Front plate
+      const fPlate = new THREE.Mesh(plateGeo, plateMat);
+      fPlate.position.set(0, cfg.wheelRadius + 0.22, L * 0.502);
+      vehicleObj.add(fPlate);
+
+      // Rear plate
+      const rPlate = new THREE.Mesh(plateGeo, plateMat);
+      rPlate.position.set(0, cfg.wheelRadius + 0.32, -L * 0.502);
+      rPlate.rotation.y = Math.PI;
+      vehicleObj.add(rPlate);
+
+      // HEADLIGHTS (LEFT & RIGHT)
+      [-1, 1].forEach(side => {
+        const hlMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.12), headMat);
+        hlMesh.position.set(side * (W * 0.38), cfg.wheelRadius + 0.42, L * 0.495);
+        vehicleObj.add(hlMesh);
+
+        // Actual Three.js Spotlight projecting forward
+        const spot = new THREE.SpotLight(0xfff7e6, 3.2, 75, Math.PI / 6, 0.35, 1.2);
+        spot.position.set(side * (W * 0.38), cfg.wheelRadius + 0.45, L * 0.5);
+        const spotTarget = new THREE.Object3D();
+        spotTarget.position.set(side * (W * 0.38), 0.2, L * 0.5 + 40);
+        vehicleObj.add(spotTarget);
+        spot.target = spotTarget;
+        vehicleObj.add(spot);
+        headLights.push(spot);
+      });
+
+      // TAILLIGHTS & BRAKE LIGHTS
+      [-1, 1].forEach(side => {
+        // Red housing
+        const tlMesh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.1), tailMat);
+        tlMesh.position.set(side * (W * 0.38), cfg.wheelRadius + 0.52, -L * 0.498);
+        vehicleObj.add(tlMesh);
+        tailLights.push(tlMesh);
+
+        // Center High-mounted brake light
+        const brakeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x550000 }));
+        brakeMesh.position.set(side * (W * 0.38), cfg.wheelRadius + 0.52, -L * 0.502);
+        vehicleObj.add(brakeMesh);
+        brakeMeshArr.push(brakeMesh);
+      });
+
+      // INDICATOR LIGHTS (FRONT & REAR CORNERS)
+      [-1, 1].forEach(side => {
+        // Front Turn Signal
+        const fTurn = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.1), turnMat);
+        fTurn.position.set(side * (W * 0.46), cfg.wheelRadius + 0.42, L * 0.48);
+        fTurn.visible = false;
+        vehicleObj.add(fTurn);
+
+        // Rear Turn Signal
+        const rTurn = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.1), turnMat);
+        rTurn.position.set(side * (W * 0.46), cfg.wheelRadius + 0.52, -L * 0.48);
+        rTurn.visible = false;
+        vehicleObj.add(rTurn);
+
+        if (side < 0) {
+          leftTurnLights.push(fTurn, rTurn);
+        } else {
+          rightTurnLights.push(fTurn, rTurn);
+        }
+      });
+
+      // DETAILED WHEELS AND TIRES (Tashkent Snowflake Multi-Spoke Rims)
+      function createWheelAssembly(radius, width) {
+        const wheelGroup = new THREE.Group();
+
+        // Tire
+        const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 24);
+        tireGeo.rotateZ(Math.PI / 2);
+        const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+        tireMesh.castShadow = true;
+        wheelGroup.add(tireMesh);
+
+        // Rim outer ring
+        const rimGeo = new THREE.CylinderGeometry(radius * 0.75, radius * 0.75, width * 1.02, 18);
+        rimGeo.rotateZ(Math.PI / 2);
+        const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+        wheelGroup.add(rimMesh);
+
+        // Snowflake Multi-spokes
+        const numSpokes = 8;
+        for (let s = 0; s < numSpokes; s++) {
+          const spokeGeo = new THREE.BoxGeometry(width * 1.03, radius * 1.45, 0.035);
+          const spokeMesh = new THREE.Mesh(spokeGeo, chromeMat);
+          spokeMesh.rotation.x = (s * Math.PI) / numSpokes;
+          wheelGroup.add(spokeMesh);
+        }
+
+        // Center hub
+        const hubGeo = new THREE.CylinderGeometry(0.08, 0.08, width * 1.05, 12);
+        hubGeo.rotateZ(Math.PI / 2);
+        const hubMesh = new THREE.Mesh(hubGeo, chromeMat);
+        wheelGroup.add(hubMesh);
+
+        // Brake rotor disc behind rim
+        const discGeo = new THREE.CylinderGeometry(radius * 0.58, radius * 0.58, 0.04, 16);
+        discGeo.rotateZ(Math.PI / 2);
+        const discMesh = new THREE.Mesh(discGeo, chromeMat);
+        wheelGroup.add(discMesh);
+
+        // Brake caliper (red sport accent)
+        const caliperGeo = new THREE.BoxGeometry(0.08, radius * 0.35, 0.12);
+        const caliperMat = new THREE.MeshStandardMaterial({ color: 0xcc0000, roughness: 0.3 });
+        const caliperMesh = new THREE.Mesh(caliperGeo, caliperMat);
+        caliperMesh.position.set(0, radius * 0.35, 0);
+        wheelGroup.add(caliperMesh);
+
+        return wheelGroup;
+      }
+
+      const wheelX = cfg.trackWidth / 2;
+      const wheelZ = cfg.wheelbase / 2;
+      const wheelY = cfg.wheelRadius;
+
+      // Front Left & Right (Steerable Pivots)
+      const flPivot = new THREE.Group();
+      flPivot.position.set(-wheelX, wheelY, wheelZ);
+      const flWheel = createWheelAssembly(cfg.wheelRadius, cfg.wheelWidth);
+      flPivot.add(flWheel);
+      vehicleObj.add(flPivot);
+
+      const frPivot = new THREE.Group();
+      frPivot.position.set(wheelX, wheelY, wheelZ);
+      const frWheel = createWheelAssembly(cfg.wheelRadius, cfg.wheelWidth);
+      frPivot.add(frWheel);
+      vehicleObj.add(frPivot);
+
+      frontWheelPivots = [flPivot, frPivot];
+
+      // Rear Left & Right (Fixed Pivots)
+      const rlPivot = new THREE.Group();
+      rlPivot.position.set(-wheelX, wheelY, -wheelZ);
+      const rlWheel = createWheelAssembly(cfg.wheelRadius, cfg.wheelWidth);
+      rlPivot.add(rlWheel);
+      vehicleObj.add(rlPivot);
+
+      const rrPivot = new THREE.Group();
+      rrPivot.position.set(wheelX, wheelY, -wheelZ);
+      const rrWheel = createWheelAssembly(cfg.wheelRadius, cfg.wheelWidth);
+      rrPivot.add(rrWheel);
+      vehicleObj.add(rrPivot);
+
+      wheels = [flWheel, frWheel, rlWheel, rrWheel];
+
+      carRoot.add(vehicleObj);
+      document.getElementById('hud-model').textContent = cfg.name.toUpperCase();
+    }
+
+    // INITIAL VEHICLE SPAWN
+    buildVehicle(currentCarKey);
+    carRoot.position.set(0, 0, 0);
+
+    /* =========================================================================
+       VEHICLE PHYSICS & DRIVING SIMULATION ENGINE
+       ========================================================================= */
+    const vehicleState = {
+      x: 0,
+      z: 0,
+      heading: 0, // radians, 0 is facing +Z
+      speed: 0,   // meters per second
+      steerAngle: 0,
+      gear: 'D',  // 'D' or 'R'
+      headlightsOn: true,
+      leftTurn: false,
+      rightTurn: false,
+      brakeActive: false,
+      handbrakeActive: false,
+      turnTimer: 0
+    };
+
+    // INPUT STATE
+    const keys = {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      handbrake: false
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      switch (e.code) {
+        case 'KeyW':
+        case 'ArrowUp':
+          keys.forward = true;
+          break;
+        case 'KeyS':
+        case 'ArrowDown':
+          keys.backward = true;
+          break;
+        case 'KeyA':
+        case 'ArrowLeft':
+          keys.left = true;
+          break;
+        case 'KeyD':
+        case 'ArrowRight':
+          keys.right = true;
+          break;
+        case 'Space':
+          keys.handbrake = true;
+          break;
+        case 'KeyL':
+          vehicleState.headlightsOn = !vehicleState.headlightsOn;
+          toggleHeadlights(vehicleState.headlightsOn);
+          break;
+        case 'KeyQ':
+          vehicleState.leftTurn = !vehicleState.leftTurn;
+          if (vehicleState.leftTurn) vehicleState.rightTurn = false;
+          break;
+        case 'KeyE':
+          vehicleState.rightTurn = !vehicleState.rightTurn;
+          if (vehicleState.rightTurn) vehicleState.leftTurn = false;
+          break;
+        case 'KeyC':
+          cycleCameraMode();
+          break;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      switch (e.code) {
+        case 'KeyW':
+        case 'ArrowUp':
+          keys.forward = false;
+          break;
+        case 'KeyS':
+        case 'ArrowDown':
+          keys.backward = false;
+          break;
+        case 'KeyA':
+        case 'ArrowLeft':
+          keys.left = false;
+          break;
+        case 'KeyD':
+        case 'ArrowRight':
+          keys.right = false;
+          break;
+        case 'Space':
+          keys.handbrake = false;
+          break;
+      }
+    });
+
+    // TOUCH BINDINGS
+    function setupTouchBtn(elemId, keyProp) {
+      const el = document.getElementById(elemId);
+      if (!el) return;
+      const onDown = (e) => { e.preventDefault(); keys[keyProp] = true; };
+      const onUp = (e) => { e.preventDefault(); keys[keyProp] = false; };
+      el.addEventListener('touchstart', onDown, { passive: false });
+      el.addEventListener('touchend', onUp, { passive: false });
+      el.addEventListener('mousedown', onDown);
+      el.addEventListener('mouseup', onUp);
+    }
+    setupTouchBtn('t-up', 'forward');
+    setupTouchBtn('t-down', 'backward');
+    setupTouchBtn('t-left', 'left');
+    setupTouchBtn('t-right', 'right');
+
+    function toggleHeadlights(on) {
+      headLights.forEach(hl => {
+        hl.intensity = on ? 3.4 : 0.0;
+      });
+      const lbl = document.getElementById('lights-label');
+      const chip = document.getElementById('status-head');
+      if (lbl) lbl.textContent = on ? 'HEADLIGHTS: ON' : 'HEADLIGHTS: OFF';
+      if (chip) chip.className = on ? 'lamp-chip active-head' : 'lamp-chip';
+    }
+
+    // CAMERA SYSTEM (3 VIEWS: CHASE CLOSE, CHASE FAR, HOOD CAM)
+    let cameraMode = 0; // 0: Chase, 1: High Chase, 2: Hood/Cockpit
+    function cycleCameraMode() {
+      cameraMode = (cameraMode + 1) % 3;
+    }
+
+    const camFollowPos = new THREE.Vector3(0, 4, -8);
+    const camTargetPos = new THREE.Vector3();
+
+    function updateCamera(dt) {
+      const cfg = CAR_DATA[currentCarKey];
+      const heading = vehicleState.heading;
+      const speed = vehicleState.speed;
+
+      let dist = 7.4;
+      let height = 2.6;
+      let pitch = 0.5;
+
+      if (cameraMode === 1) { // Far dynamic
+        dist = 10.5;
+        height = 4.2;
+        pitch = 1.0;
+      } else if (cameraMode === 2) { // Hood POV
+        dist = -cfg.length * 0.12;
+        height = 1.35;
+        pitch = 0.2;
+      }
+
+      // Smooth lag target behind car
+      const forwardX = Math.sin(heading);
+      const forwardZ = Math.cos(heading);
+
+      const targetCamX = vehicleState.x - forwardX * dist;
+      const targetCamZ = vehicleState.z - forwardZ * dist;
+      const targetCamY = getTerrainHeight(targetCamX, targetCamZ) + height;
+
+      // Camera lerp
+      camFollowPos.x = THREE.MathUtils.lerp(camFollowPos.x, targetCamX, 9.0 * dt);
+      camFollowPos.z = THREE.MathUtils.lerp(camFollowPos.z, targetCamZ, 9.0 * dt);
+      camFollowPos.y = THREE.MathUtils.lerp(camFollowPos.y, targetCamY, 9.0 * dt);
+
+      // CLAMP CAMERA TO PREVENT TERRAIN CLIPPING
+      const minCamY = getTerrainHeight(camFollowPos.x, camFollowPos.z) + 1.5;
+      if (camFollowPos.y < minCamY) {
+        camFollowPos.y = minCamY;
+      }
+
+      camera.position.copy(camFollowPos);
+
+      // Look at point slightly in front of car
+      camTargetPos.set(
+        vehicleState.x + forwardX * (cameraMode === 2 ? 20.0 : 4.0),
+        getTerrainHeight(vehicleState.x, vehicleState.z) + 1.0 + pitch,
+        vehicleState.z + forwardZ * (cameraMode === 2 ? 20.0 : 4.0)
+      );
+      camera.lookAt(camTargetPos);
+    }
+
+    // VEHICLE PHYSICS UPDATE
+    function updatePhysics(dt) {
+      const cfg = CAR_DATA[currentCarKey];
+
+      // STEERING (Smooth transition & speed-sensitive damping)
+      const steerFactor = Math.max(0.35, 1.0 - (Math.abs(vehicleState.speed) / (cfg.maxSpeed / 3.6)) * 0.65);
+      const maxSteer = cfg.maxSteerAngle * steerFactor;
+
+      if (keys.left) {
+        vehicleState.steerAngle = Math.min(vehicleState.steerAngle + cfg.steerSpeed * dt, maxSteer);
+      } else if (keys.right) {
+        vehicleState.steerAngle = Math.max(vehicleState.steerAngle - cfg.steerSpeed * dt, -maxSteer);
+      } else {
+        // Return to center
+        if (vehicleState.steerAngle > 0) {
+          vehicleState.steerAngle = Math.max(0, vehicleState.steerAngle - cfg.steerReturn * dt);
+        } else if (vehicleState.steerAngle < 0) {
+          vehicleState.steerAngle = Math.min(0, vehicleState.steerAngle + cfg.steerReturn * dt);
+        }
+      }
+
+      // Steer visual front wheels
+      frontWheelPivots.forEach(pivot => {
+        pivot.rotation.y = vehicleState.steerAngle;
+      });
+
+      // ACCELERATION & BRAKING & REVERSE GEAR
+      const maxForwardSpeedMS = cfg.maxSpeed / 3.6;
+      const maxReverseSpeedMS = 14.0; // ~50 km/h reverse
+      let isBraking = false;
+
+      if (keys.forward) {
+        if (vehicleState.speed >= -0.2) {
+          vehicleState.gear = 'D';
+          const powerCurve = Math.max(0.2, 1.0 - (vehicleState.speed / maxForwardSpeedMS));
+          vehicleState.speed += cfg.accel * powerCurve * dt;
+        } else {
+          // Braking while in reverse
+          vehicleState.speed += cfg.brakeForce * dt;
+          isBraking = true;
+        }
+      } else if (keys.backward) {
+        if (vehicleState.speed > 0.3) {
+          // Braking while moving forward
+          vehicleState.speed -= cfg.brakeForce * dt;
+          isBraking = true;
+        } else {
+          // Reverse gear
+          vehicleState.gear = 'R';
+          vehicleState.speed -= (cfg.accel * 0.6) * dt;
+          if (vehicleState.speed < -maxReverseSpeedMS) {
+            vehicleState.speed = -maxReverseSpeedMS;
+          }
+        }
+      } else {
+        // Natural rolling resistance and aerodynamic drag
+        const drag = 1.0 + (vehicleState.speed * vehicleState.speed) * cfg.drag;
+        if (vehicleState.speed > 0) {
+          vehicleState.speed = Math.max(0, vehicleState.speed - 3.8 * drag * dt);
+        } else if (vehicleState.speed < 0) {
+          vehicleState.speed = Math.min(0, vehicleState.speed + 3.8 * drag * dt);
+        }
+      }
+
+      // HANDBRAKE
+      if (keys.handbrake) {
+        isBraking = true;
+        if (vehicleState.speed > 0) {
+          vehicleState.speed = Math.max(0, vehicleState.speed - cfg.handbrakeForce * dt);
+        } else if (vehicleState.speed < 0) {
+          vehicleState.speed = Math.min(0, vehicleState.speed + cfg.handbrakeForce * dt);
+        }
+      }
+
+      vehicleState.brakeActive = isBraking;
+
+      // CLAMP SPEEDS
+      if (vehicleState.speed > maxForwardSpeedMS) vehicleState.speed = maxForwardSpeedMS;
+
+      // BICYCLE PHYSICS MODEL FOR REAL TURNING
+      if (Math.abs(vehicleState.speed) > 0.05) {
+        const angularVelocity = (vehicleState.speed / cfg.wheelbase) * Math.sin(vehicleState.steerAngle);
+        vehicleState.heading += angularVelocity * dt;
+      }
+
+      // POSITION ADVANCE
+      const dx = Math.sin(vehicleState.heading) * vehicleState.speed * dt;
+      const dz = Math.cos(vehicleState.heading) * vehicleState.speed * dt;
+
+      vehicleState.x += dx;
+      vehicleState.z += dz;
+
+      // BOUND WITHIN VAST TASHKENT OPEN-WORLD (Wrap if reaching outer boundary)
+      const maxB = CITY_SIZE - 20;
+      if (Math.abs(vehicleState.x) > maxB) vehicleState.x = -Math.sign(vehicleState.x) * (maxB - 5);
+      if (Math.abs(vehicleState.z) > maxB) vehicleState.z = -Math.sign(vehicleState.z) * (maxB - 5);
+
+      // GROUNDING CAR TO PREVENT ANY CLIPPING
+      const groundH = getTerrainHeight(vehicleState.x, vehicleState.z);
+      carRoot.position.set(vehicleState.x, groundH, vehicleState.z);
+      carRoot.rotation.y = vehicleState.heading;
+
+      // ROLL WHEELS WITH LINEAR MOVEMENT
+      const wheelRollAngle = (vehicleState.speed * dt) / cfg.wheelRadius;
+      wheels.forEach(w => {
+        w.rotation.x += wheelRollAngle;
+      });
+
+      // BRAKE LIGHTS MESH & STATUS
+      brakeMeshArr.forEach(bm => {
+        bm.material.color.setHex(vehicleState.brakeActive ? 0xff0000 : 0x550000);
+      });
+      const brakeChip = document.getElementById('status-brake');
+      if (brakeChip) {
+        brakeChip.className = vehicleState.brakeActive ? 'lamp-chip active-brake' : 'lamp-chip';
+      }
+
+      // INDICATOR BLINK ENGINE (Q/E)
+      vehicleState.turnTimer += dt * 3.5;
+      const blinkOn = Math.sin(vehicleState.turnTimer * Math.PI) > 0;
+
+      leftTurnLights.forEach(l => {
+        l.visible = vehicleState.leftTurn && blinkOn;
+      });
+      rightTurnLights.forEach(r => {
+        r.visible = vehicleState.rightTurn && blinkOn;
+      });
+
+      const leftChip = document.getElementById('status-left');
+      const rightChip = document.getElementById('status-right');
+      if (leftChip) leftChip.className = (vehicleState.leftTurn && blinkOn) ? 'lamp-chip active-turn' : 'lamp-chip';
+      if (rightChip) rightChip.className = (vehicleState.rightTurn && blinkOn) ? 'lamp-chip active-turn' : 'lamp-chip';
+
+      // HUD TELEMETRY UPDATE
+      const kmh = Math.round(Math.abs(vehicleState.speed) * 3.6);
+      document.getElementById('hud-speed').textContent = kmh;
+      document.getElementById('hud-gear').textContent = vehicleState.speed < -0.1 ? 'R' : (kmh === 0 ? 'P' : 'D');
+    }
+
+    /* =========================================================================
+       UI LOGIC & VEHICLE SELECTOR
+       ========================================================================= */
+    const menuModal = document.getElementById('menu-modal');
+    const btnPlay = document.getElementById('btn-play');
+    const btnMenuOpen = document.getElementById('btn-menu-open');
+    const btnTod = document.getElementById('btn-tod');
+    const btnLights = document.getElementById('btn-lights');
+
+    btnTod.addEventListener('click', () => {
+      applyDayNight(!isNight);
+    });
+
+    btnLights.addEventListener('click', () => {
+      vehicleState.headlightsOn = !vehicleState.headlightsOn;
+      toggleHeadlights(vehicleState.headlightsOn);
+    });
+
+    btnMenuOpen.addEventListener('click', () => {
+      menuModal.classList.remove('hidden');
+    });
+
+    btnPlay.addEventListener('click', () => {
+      menuModal.classList.add('hidden');
+    });
+
+    const cardMalibu = document.getElementById('card-malibu');
+    const cardGentra = document.getElementById('card-gentra');
+
+    cardMalibu.addEventListener('click', () => {
+      cardMalibu.classList.add('selected');
+      cardGentra.classList.remove('selected');
+      currentCarKey = 'malibu';
+      buildVehicle(currentCarKey);
+    });
+
+    cardGentra.addEventListener('click', () => {
+      cardGentra.classList.add('selected');
+      cardMalibu.classList.remove('selected');
+      currentCarKey = 'gentra';
+      buildVehicle(currentCarKey);
+    });
+
+    // WINDOW RESIZE
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       MAIN RENDER LOOP
+       ========================================================================= */
+    let lastTime = performance.now();
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
+      updatePhysics(dt);
+      updateCamera(dt);
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+<script src="https://api.mindblown.ai/pod.js" data-game="4f0cfa23-112e-4ee0-b2c8-945dd1460e3d" data-slug="uzdrive-streets-of-uzbekistan"></script>
+</body>
+</html>
