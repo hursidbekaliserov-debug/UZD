@@ -336,6 +336,7 @@ export const useGameStore = create<GameStoreState>()(
         musicEnabled: false,
         graphicsQuality: 'medium',
         targetFps: 'auto',
+        touchControls: 'auto',
         shadowsEnabled: true,
         trafficDensity: 'low',
         cameraSensitivity: 1.0,

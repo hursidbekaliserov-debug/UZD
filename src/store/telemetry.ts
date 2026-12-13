@@ -43,6 +43,14 @@ export interface ExtendedTelemetry extends TelemetryState {
   currentFps: number;
   frameTimeMs: number;
   autoQualityTier: 'high' | 'medium' | 'low';
+  touchInput: {
+    gas: boolean;
+    brake: boolean;
+    left: boolean;
+    right: boolean;
+    handbrake: boolean;
+    steerValue: number;
+  };
 }
 
 export const telemetryRef: ExtendedTelemetry = {
@@ -103,6 +111,14 @@ export const telemetryRef: ExtendedTelemetry = {
   currentFps: 60,
   frameTimeMs: 16,
   autoQualityTier: 'high',
+  touchInput: {
+    gas: false,
+    brake: false,
+    left: false,
+    right: false,
+    handbrake: false,
+    steerValue: 0,
+  },
 };
 
 // Shared dynamic obstacle registry (traffic cars, buses, police) for Rapier kinematic collision

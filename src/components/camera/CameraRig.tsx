@@ -29,39 +29,64 @@ export const CameraRig: React.FC<CameraRigProps> = ({ vehicleGroupRef, onFootGro
   const lastDragTime = useRef(0);
 
   useEffect(() => {
-    let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist = 0;
+
+    const getPinchDist = () => {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       if ((e.target as HTMLElement)?.tagName !== 'CANVAS') return;
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        lastPinchDist = getPinchDist();
+      }
       telemetryRef.isOrbitDragging = true;
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX;
-      lastY = e.clientY;
+      const prev = activePointers.get(e.pointerId);
+      if (!prev) return;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       lastDragTime.current = performance.now();
 
-      // Horizontal 360° rotation + Vertical (Drag UP -> look higher, Drag DOWN -> look lower)
-      targetYaw.current -= dx * 0.007;
-      targetPitch.current = THREE.MathUtils.clamp(
-        targetPitch.current - dy * 0.0055,
-        -0.75,
-        1.18
-      );
+      if (activePointers.size === 1) {
+        // Horizontal 360° rotation + Vertical (Drag UP -> look higher, Drag DOWN -> look lower)
+        const sens = e.pointerType === 'touch' ? 0.0085 : 0.007;
+        targetYaw.current -= dx * sens;
+        targetPitch.current = THREE.MathUtils.clamp(
+          targetPitch.current - dy * (sens * 0.8),
+          -0.75,
+          1.18
+        );
+      } else if (activePointers.size === 2) {
+        const pinchDist = getPinchDist();
+        if (lastPinchDist > 0 && pinchDist > 0) {
+          const delta = lastPinchDist - pinchDist;
+          targetDist.current = THREE.MathUtils.clamp(
+            targetDist.current + delta * 0.02,
+            3.0,
+            14.0
+          );
+        }
+        lastPinchDist = pinchDist;
+      }
     };
 
-    const onPointerUp = () => {
-      dragging = false;
-      telemetryRef.isOrbitDragging = false;
+    const onPointerUp = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        lastPinchDist = 0;
+      }
+      if (activePointers.size === 0) {
+        telemetryRef.isOrbitDragging = false;
+      }
     };
 
     const onWheel = (e: WheelEvent) => {

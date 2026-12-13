@@ -121,7 +121,10 @@ export const ShowroomScene: React.FC<ShowroomSceneProps> = ({
   const graphicsQuality = useGameStore((s) => s.settings.graphicsQuality);
   const shadowsEnabled = useGameStore((s) => s.settings.shadowsEnabled);
   const targetFps = useGameStore((s) => s.settings.targetFps ?? 'auto');
-  const maxDpr = graphicsQuality === 'high' ? 1.25 : 0.85;
+  const isMobile =
+    typeof window !== 'undefined' &&
+    (window.innerWidth <= 900 || 'ontouchstart' in window || navigator.maxTouchPoints > 0);
+  const maxDpr = isMobile ? Math.min(1.0, graphicsQuality === 'low' ? 0.85 : 1.0) : graphicsQuality === 'high' ? 1.25 : 0.85;
 
   const [angle, setAngle] = useState<ShowroomAngle>('hero');
   const [autoRotate, setAutoRotate] = useState(true);

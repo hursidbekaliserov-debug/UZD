@@ -5,6 +5,8 @@
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
   html, body, #root {
     width: 100%;
@@ -12,8 +14,15 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
     background-color: #09090b;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  .overflow-y-auto,
+  .overflow-x-auto {
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

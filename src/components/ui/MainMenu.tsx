@@ -75,9 +75,9 @@ export const MainMenu: React.FC = () => {
   ];
 
   return (
-    <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-6 md:p-10">
+    <div className="absolute inset-0 pointer-events-none flex flex-col justify-between pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] md:p-10 overflow-y-auto">
       {/* Top Bar */}
-      <div className="flex items-center justify-between pointer-events-auto">
+      <div className="flex items-center justify-between gap-2 pointer-events-auto">
         <div className="bg-[#0d0e12]/90 backdrop-blur-md border border-white/10 border-l-4 border-l-red-600 px-5 py-3 rounded-lg shadow-2xl">
           <div className="flex items-center gap-3">
             <span className="font-display text-2xl md:text-3xl font-black tracking-widest text-white">

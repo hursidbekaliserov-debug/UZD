@@ -420,10 +420,15 @@ export const VehicleController: React.FC<VehicleControllerProps> = ({
 
     if (!inVehicle) {
       if (telemetryRef.inspectingShowroomCar) return;
-      const fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-      const strafe = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+      const ti = telemetryRef.touchInput;
+      const fwd =
+        (keys['KeyW'] || keys['ArrowUp'] || ti.gas ? 1 : 0) -
+        (keys['KeyS'] || keys['ArrowDown'] || ti.brake ? 1 : 0);
+      const strafe =
+        (keys['KeyD'] || keys['ArrowRight'] || ti.right ? 1 : 0) -
+        (keys['KeyA'] || keys['ArrowLeft'] || ti.left ? 1 : 0);
       const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
-      const jumpPressed = !!keys['Space'];
+      const jumpPressed = !!(keys['Space'] || ti.handbrake);
 
       const camYaw = telemetryRef.orbitYawOffset;
       const moveX = Math.sin(camYaw) * fwd - Math.cos(camYaw) * strafe;
@@ -548,11 +553,22 @@ export const VehicleController: React.FC<VehicleControllerProps> = ({
         .set(finiteOr(rot.x, 0), finiteOr(rot.y, 0), finiteOr(rot.z, 0), finiteOr(rot.w, 1))
         .normalize();
 
-      const accelInput = keys['KeyW'] || keys['ArrowUp'] ? 1 : 0;
-      const brakeInput = keys['KeyS'] || keys['ArrowDown'] ? 1 : 0;
-      const leftInput = keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0;
-      const rightInput = keys['KeyD'] || keys['ArrowRight'] ? 1 : 0;
-      const handbrakeInput = keys['Space'] ? 1 : 0;
+      const ti = telemetryRef.touchInput;
+      const accelInput = keys['KeyW'] || keys['ArrowUp'] || ti.gas ? 1 : 0;
+      const brakeInput = keys['KeyS'] || keys['ArrowDown'] || ti.brake ? 1 : 0;
+      const keyLeft = keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0;
+      const keyRight = keys['KeyD'] || keys['ArrowRight'] ? 1 : 0;
+      const handbrakeInput = keys['Space'] || ti.handbrake ? 1 : 0;
+
+      // Smooth analog-like steering ramp-up for touch buttons with instant release centering
+      const touchSteerTarget = (ti.left ? 1 : 0) - (ti.right ? 1 : 0);
+      if (touchSteerTarget !== 0) {
+        ti.steerValue = THREE.MathUtils.lerp(ti.steerValue, touchSteerTarget, fixedDt * 8.5);
+      } else {
+        ti.steerValue = Math.abs(ti.steerValue) < 0.04 ? 0 : THREE.MathUtils.lerp(ti.steerValue, 0, fixedDt * 18);
+      }
+      const combinedSteerInput =
+        keyLeft !== 0 || keyRight !== 0 ? keyLeft - keyRight : ti.steerValue;
 
       forwardVec.current.set(0, 0, 1).applyQuaternion(quat.current).normalize();
       rightVec.current.set(1, 0, 0).applyQuaternion(quat.current).normalize();
@@ -563,7 +579,7 @@ export const VehicleController: React.FC<VehicleControllerProps> = ({
       const speedKmh = finiteOr(Math.abs(forwardSpeed) * 3.6, 0);
 
       const grounded = pos.y < 18.0;
-      const targetSteer = (leftInput - rightInput) * spec.maxSteerAngle;
+      const targetSteer = combinedSteerInput * spec.maxSteerAngle;
       steerAngleRef.current = finiteOr(
         THREE.MathUtils.lerp(finiteOr(steerAngleRef.current, 0), targetSteer, fixedDt * 9),
         0
@@ -616,8 +632,8 @@ export const VehicleController: React.FC<VehicleControllerProps> = ({
 
       telemetryRef.wPressed = accelInput > 0;
       telemetryRef.sPressed = brakeInput > 0;
-      telemetryRef.aPressed = leftInput > 0;
-      telemetryRef.dPressed = rightInput > 0;
+      telemetryRef.aPressed = keyLeft > 0 || ti.left;
+      telemetryRef.dPressed = keyRight > 0 || ti.right;
       telemetryRef.engineForce = Math.round(driveForce);
       telemetryRef.forwardVel = forwardSpeed;
       telemetryRef.physicsStatus = 'ACTIVE (RAPIER 60Hz)';

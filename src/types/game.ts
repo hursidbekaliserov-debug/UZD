@@ -145,6 +145,7 @@ export interface GameSettings {
   musicEnabled: boolean;
   graphicsQuality: 'low' | 'medium' | 'high';
   targetFps: 'auto' | 30 | 60;
+  touchControls: 'auto' | 'on' | 'off';
   shadowsEnabled: boolean;
   trafficDensity: 'low' | 'medium' | 'high';
   cameraSensitivity: number;

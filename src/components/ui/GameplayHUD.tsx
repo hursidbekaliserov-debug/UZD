@@ -26,6 +26,7 @@ import {
 import { soundEngine } from '../../audio/audioEngine';
 import { AirSuspensionRemote } from './AirSuspensionRemote';
 import { SmartphonePlayer } from './SmartphonePlayer';
+import { TouchControls, useIsTouchControlsActive } from './TouchControls';
 import { useMediaStore } from '../../store/useMediaStore';
 
 export const GameplayHUD: React.FC = () => {
@@ -57,6 +58,7 @@ export const GameplayHUD: React.FC = () => {
   const phoneOpen = useMediaStore((s) => s.phoneOpen);
   const togglePhone = useMediaStore((s) => s.togglePhone);
   const [raceWager, setRaceWager] = useState<500 | 1000 | 5000>(1000);
+  const touchActive = useIsTouchControlsActive();
 
   const spec = getVehicleSpec(currentVehicleId);
 
@@ -168,22 +170,22 @@ export const GameplayHUD: React.FC = () => {
   const toMapY = (wz: number) => ((wz + mapRange) / (mapRange * 2)) * mapSize;
 
   return (
-    <div className="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 md:p-6">
+    <div className="absolute inset-0 pointer-events-none flex flex-col justify-between pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] px-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] md:p-6">
       {/* TOP BAR */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-2 sm:gap-4">
         {/* Left: District, Speed Limit & Mission */}
-        <div className="space-y-2 pointer-events-auto">
-          <div className="bg-[#0d0e12]/88 backdrop-blur-md border border-white/10 border-l-4 border-l-red-600 px-4 py-2.5 rounded-lg flex items-center gap-4">
-            <div>
-              <div className="text-[10px] uppercase tracking-widest text-zinc-400">
+        <div className="space-y-1.5 sm:space-y-2 pointer-events-auto max-w-[55vw] sm:max-w-none">
+          <div className="bg-[#0d0e12]/88 backdrop-blur-md border border-white/10 border-l-4 border-l-red-600 px-2.5 py-1.5 sm:px-4 sm:py-2.5 rounded-lg flex items-center gap-2 sm:gap-4">
+            <div className="min-w-0">
+              <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-zinc-400 truncate">
                 {hud.district}
               </div>
-              <div className="font-display text-sm font-bold text-white">
+              <div className="font-display text-xs sm:text-sm font-bold text-white truncate">
                 {spec.brand} {spec.name}
               </div>
             </div>
             <div
-              className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-display font-bold text-xs ${
+              className={`w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-full border-2 flex items-center justify-center font-display font-bold text-[10px] sm:text-xs ${
                 hud.speedKmh > hud.speedLimit + 18
                   ? 'border-red-500 bg-red-600/20 text-red-400 animate-pulse'
                   : 'border-red-600 bg-white text-black'
@@ -195,7 +197,7 @@ export const GameplayHUD: React.FC = () => {
           </div>
 
           {/* Active Mission Box */}
-          <div className="bg-[#0d0e12]/85 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-lg max-w-xs">
+          <div className="hidden sm:block bg-[#0d0e12]/85 backdrop-blur-md border border-white/10 px-4 py-2.5 rounded-lg max-w-xs">
             <div className="flex items-center justify-between text-[11px] font-bold text-red-500 uppercase">
               <span>{mission.missionTitle}</span>
               {mission.timerSec > 0 && !mission.completed && (
@@ -216,7 +218,7 @@ export const GameplayHUD: React.FC = () => {
           </div>
 
           {/* Debug Telemetry HUD */}
-          <div className="bg-[#0d0e12]/85 backdrop-blur-md border border-white/10 px-3 py-2 rounded-lg max-w-xs text-[10px] font-mono text-zinc-300 space-y-0.5">
+          <div className="hidden lg:block bg-[#0d0e12]/85 backdrop-blur-md border border-white/10 px-3 py-2 rounded-lg max-w-xs text-[10px] font-mono text-zinc-300 space-y-0.5">
             <div className="text-[9px] font-bold text-sky-400 uppercase tracking-wider">
               TELEMETRY DEBUG
             </div>
@@ -419,11 +421,11 @@ export const GameplayHUD: React.FC = () => {
       </div>
 
       {/* BOTTOM BAR */}
-      <div className="flex items-end justify-between gap-4">
+      <div className={`flex items-end justify-between gap-2 sm:gap-4 ${touchActive ? 'mb-36 sm:mb-40' : ''}`}>
         {/* Bottom-Left: Mini-Map & Controls Hint */}
         <div className="flex items-end gap-3">
           <div
-            className="relative bg-[#0d0e12]/92 border-2 border-white/15 rounded-xl overflow-hidden shadow-2xl"
+            className="relative bg-[#0d0e12]/92 border-2 border-white/15 rounded-xl overflow-hidden shadow-2xl origin-bottom-left scale-[0.72] sm:scale-100"
             style={{ width: mapSize, height: mapSize }}
           >
             {/* Road Grid Lines */}
@@ -528,10 +530,12 @@ export const GameplayHUD: React.FC = () => {
         </div>
 
         {/* Bottom-Right: 9-Switch Air Suspension Remote + Speedometer, RPM, Gear, Fuel */}
-        <div className="flex items-end gap-3 pointer-events-auto">
-          <AirSuspensionRemote />
+        <div className="flex items-end gap-2 sm:gap-3 pointer-events-auto">
+          <div className="hidden md:block">
+            <AirSuspensionRemote />
+          </div>
 
-          <div className="bg-[#0d0e12]/90 backdrop-blur-md border border-white/10 rounded-2xl p-4 w-64 shadow-2xl">
+          <div className="bg-[#0d0e12]/90 backdrop-blur-md border border-white/10 rounded-2xl p-2.5 sm:p-4 w-44 sm:w-64 shadow-2xl">
           <div className="flex items-center justify-between mb-2">
             {/* Light & Indicator Status */}
             <div className="flex items-center gap-2 text-xs">
@@ -672,6 +676,19 @@ export const GameplayHUD: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* Multi-Touch On-Screen Driving Controls */}
+      <TouchControls
+        inVehicle={hud.inVehicle}
+        headlightsOn={hud.headlightsOn}
+        highBeamsOn={hud.highBeamsOn}
+        trunkOpen={trunkOpen}
+        phoneOpen={phoneOpen}
+        nearGas={hud.nearGas}
+        nearCarWash={hud.nearCarWash}
+        nearAvtoservis={hud.nearAvtoservis}
+        nearShowroom={Boolean(hud.nearShowroomId)}
+      />
+
       {/* In-Game Smartphone YouTube Music & Video Player */}
       <SmartphonePlayer inVehicle={hud.inVehicle} />
 

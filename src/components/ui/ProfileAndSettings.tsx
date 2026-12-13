@@ -342,6 +342,29 @@ export const SettingsScreen: React.FC = () => {
           </label>
 
           <div>
+            <div className="text-xs text-zinc-300 mb-2">Touch Controls (Mobile / Tablet)</div>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { mode: 'auto' as const, label: 'AUTO' },
+                { mode: 'on' as const, label: 'ALWAYS ON' },
+                { mode: 'off' as const, label: 'OFF' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.mode}
+                  onClick={() => updateSettings({ touchControls: opt.mode })}
+                  className={`py-2 rounded-lg text-[10px] font-bold uppercase cursor-pointer ${
+                    (settings.touchControls ?? 'auto') === opt.mode
+                      ? 'bg-red-600 text-white'
+                      : 'bg-zinc-800 text-zinc-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
             <div className="text-xs text-zinc-300 mb-2">AI Traffic Density</div>
             <div className="grid grid-cols-3 gap-2">
               {(['low', 'medium', 'high'] as const).map((d) => (
